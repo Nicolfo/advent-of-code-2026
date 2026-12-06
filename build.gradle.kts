@@ -19,3 +19,8 @@ tasks.test {
 kotlin {
     jvmToolchain(21)
 }
+
+// Stack più grande per le soluzioni ricorsive (vale per i main lanciati da IntelliJ tramite Gradle)
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("-Xss1g")
+}
