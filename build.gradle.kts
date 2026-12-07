@@ -11,6 +11,7 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
+    implementation("org.ejml:ejml-simple:0.46.1")
 }
 
 tasks.test {
