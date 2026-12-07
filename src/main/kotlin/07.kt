@@ -65,7 +65,6 @@ import java.io.File
         )
 
         RrefGaussJordanRowPivot_DDRM().reduce(A.ddrm, variables)
-        println(A)
         // TRYHARD PER VEDERE SE CONTIENE LA SOL
         println("Shovel position, ${findVarValue(VAR_TO_NAME["SHOVEL"]!!, variables, A)}")
         println("X position, ${findVarValue(VAR_TO_NAME["X"]!!, variables, A)}")
@@ -81,7 +80,7 @@ fun findVarValue(
     val zeroes = Array(variables) { 0.0 }
     zeroes[target]=1.0
 
-    for (i in 0..reduced.numRows){
+    for (i in 0..<reduced.numRows){
         var found = true
         for (j in 0..<variables){
             if(reduced.get(i,j)!=zeroes[j]){
