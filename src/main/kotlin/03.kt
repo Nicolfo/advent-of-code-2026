@@ -4,7 +4,7 @@ import java.io.File
 
 fun main() {
 
-    val fileName = "/Users/nicolfo/Developer/IdeaProjects/advent-of-code-2026/src/main/resources/03-01.txt"
+    val fileName = resourcePath("03-01.txt")
     val table = File(fileName).readLines().map {it.toCharArray()}.toTypedArray()
 
     for(row in table) {

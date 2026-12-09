@@ -17,7 +17,7 @@ private val orientations = listOf(
 )
 
 fun main() {
-    val fileName = "C:\\Users\\nicol\\IdeaProjects\\advent-of-code-2026\\src\\main\\resources\\06-01.txt"
+    val fileName = resourcePath("06-01.txt")
     val inputTable = mutableMapOf<Int, MutableSet<Int>>()
     File(fileName).forEachLine { line ->
         val (idPart, neighboursPart) = line.split("-")

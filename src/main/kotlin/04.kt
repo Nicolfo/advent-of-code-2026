@@ -1,7 +1,8 @@
+import com.tonicminds.resourcePath
 import java.io.File
 
 fun main() {
-    val fileName = "C:\\Users\\nicol\\IdeaProjects\\advent-of-code-2026\\src\\main\\resources\\04-01.txt"
+    val fileName = resourcePath("04-01.txt")
     var commands = 0;
     File(fileName).forEachLine { line ->
         commands+=extractShortestCommandSize(line)

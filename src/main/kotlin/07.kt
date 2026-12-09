@@ -1,10 +1,11 @@
+import com.tonicminds.resourcePath
 import org.ejml.dense.row.CommonOps_DDRM
 import org.ejml.dense.row.misc.RrefGaussJordanRowPivot_DDRM
 import java.io.File
 import org.ejml.simple.SimpleMatrix
 
 fun main() {
-    val fileName = "C:\\Users\\nicol\\IdeaProjects\\advent-of-code-2026\\src\\main\\resources\\07-01.txt"
+    val fileName = resourcePath("07-01.txt")
     val VAR_TO_NAME = mutableMapOf<String, Int>()
     var counter = 0
     val a = mutableMapOf<Int, Array<Double>>()

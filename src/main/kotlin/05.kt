@@ -1,8 +1,9 @@
+import com.tonicminds.resourcePath
 import java.io.File
 
 
 fun main() {
-    val fileName = "C:\\Users\\nicol\\IdeaProjects\\advent-of-code-2026\\src\\main\\resources\\05-01.txt"
+    val fileName = resourcePath("05-01.txt")
     var commands = mutableListOf<(Int) -> Int>()
     File(fileName).forEachLine { line ->
         line.split(" ").map { it.slice(1..<it.length - 1) }.forEach {

@@ -3,7 +3,7 @@ package com.tonicminds
 import java.io.File
 
 fun main() {
-    val fileName = "C:\\Users\\nicol\\IdeaProjects\\advent-of-code-2026\\src\\main\\resources\\02-01.txt"
+    val fileName = resourcePath("02-01.txt")
     val sequence="oygbvr".toList()
     var position=5;
     var steps = 0
