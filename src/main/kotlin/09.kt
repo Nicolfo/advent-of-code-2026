@@ -20,19 +20,6 @@ fun main() {
         else
             table[y][x]
     }
-    val isLeftConnected = { x: Int, y: Int ->
-        getValue(x - 1, y) == '-' || getValue(x - 1, y) == 'F' || getValue(x - 1, y) == 'L'
-    }
-    val isRightConnected = { x: Int, y: Int ->
-        getValue(x + 1, y) == '-' || getValue(x + 1, y) == '7' || getValue(x + 1, y) == 'J'
-    }
-    val isUpConnected = { x: Int, y: Int ->
-        getValue(x, y - 1) == '|' || getValue(x, y - 1) == '7' || getValue(x, y - 1) == 'F'
-    }
-    val isDownConnected = { x: Int, y: Int ->
-        getValue(x, y + 1) == '|' || getValue(x, y + 1) == 'J' || getValue(x, y + 1) == 'L'
-    }
-
     val isLeftConnectable = { x: Int, y: Int ->
         getValue(x - 1, y) == '-' || getValue(x - 1, y) == 'F' || getValue(x - 1, y) == 'L' || getValue(x - 1, y) == '.'
     }
@@ -47,6 +34,66 @@ fun main() {
     }
 
 
+    // Parte 1
+    if (!propagate(table, mutableListOf(), isLeftConnectable, isRightConnectable, isUpConnectable, isDownConnectable)) {
+        println("Input contraddittorio")
+        return
+    }
+    println("____")
+
+    val res = recursiveFix(
+        table,
+        Pair(0, 0),
+        Pair(0, 0),
+        0,
+        isLeftConnectable,
+        isRightConnectable,
+        isUpConnectable,
+        isDownConnectable
+    )
+    println(res)
+    var cost: Long = 0
+    for (i in 0..<table.size) {
+        for (j in 0..<table[i].size) {
+            print(getValue(j, i))
+            cost += (i + 1 + j * 1000) * (costs[getValue(j, i)] ?: 0)
+        }
+        println()
+    }
+    println("____")
+
+
+    println(cost)
+
+}
+
+fun propagate(
+    table: Array<Array<Char>>,
+    changed: MutableList<Pair<Int, Int>>,
+    isLeftConnectable: (Int, Int) -> Boolean,
+    isRightConnectable: (Int, Int) -> Boolean,
+    isUpConnectable: (Int, Int) -> Boolean,
+    isDownConnectable: (Int, Int) -> Boolean
+): Boolean {
+    val getValue = { x: Int, y: Int ->
+        if (x < 0 || y < 0 || x >= table[0].size || y >= table.size)
+            '#'
+        else
+            table[y][x]
+    }
+    val isLeftConnected = { x: Int, y: Int ->
+        getValue(x - 1, y) == '-' || getValue(x - 1, y) == 'F' || getValue(x - 1, y) == 'L'
+    }
+    val isRightConnected = { x: Int, y: Int ->
+        getValue(x + 1, y) == '-' || getValue(x + 1, y) == '7' || getValue(x + 1, y) == 'J'
+    }
+    val isUpConnected = { x: Int, y: Int ->
+        getValue(x, y - 1) == '|' || getValue(x, y - 1) == '7' || getValue(x, y - 1) == 'F'
+    }
+    val isDownConnected = { x: Int, y: Int ->
+        getValue(x, y + 1) == '|' || getValue(x, y + 1) == 'J' || getValue(x, y + 1) == 'L'
+    }
+
     var changes = true
 
     while (changes) {
@@ -56,6 +103,16 @@ fun main() {
             for (x in 0..<table[y].size) {
                 if (getValue(x, y) != '.')
                     continue
+
+                // Contraddizione: meno di 2 lati collegabili oppure più di 2 vicini che puntano qui
+                val connectable = listOf(
+                    isUpConnectable(x, y), isDownConnectable(x, y), isLeftConnectable(x, y), isRightConnectable(x, y)
+                ).count { it }
+                val connected = listOf(
+                    isUpConnected(x, y), isDownConnected(x, y), isLeftConnected(x, y), isRightConnected(x, y)
+                ).count { it }
+                if (connectable < 2 || connected > 2) return false
+
                 val value = when {
                     // Connessioni sopra e sotto
                     isUpConnected(x, y) && isDownConnected(x, y) -> '|'
@@ -105,36 +162,36 @@ fun main() {
                     else -> continue
                 }
                 table[y][x] = value
+                changed.add(Pair(x, y))
                 changes = true
             }
         }
     }
-    println("____")
+    return true
+}
 
-    val res = recursiveFix(
-        table,
-        Pair(0, 0),
-        Pair(0, 0),
-        0,
-        isLeftConnectable,
-        isRightConnectable,
-        isUpConnectable,
-        isDownConnectable
-    )
-    println(res)
-    var cost: Long = 0
-    for (i in 0..<table.size) {
-        for (j in 0..<table[i].size) {
-            print(getValue(j, i))
-            cost += (i + 1 + j * 1000) * (costs[getValue(j, i)] ?: 0)
-        }
-        println()
+
+fun allConnected(table: Array<Array<Char>>): Boolean {
+    val exits = { x: Int, y: Int ->
+        if (table[y][x] == '.')
+            listOf(Pair(x + 1, y), Pair(x - 1, y), Pair(x, y + 1), Pair(x, y - 1))
+        else
+            getPossibleDirection(table[y][x], x, y)
     }
-    println("____")
-
-
-    println(cost)
-
+    val visited = mutableSetOf(Pair(0, 0))
+    val toVisit = mutableListOf(Pair(0, 0))
+    while (toVisit.isNotEmpty()) {
+        val curr = toVisit.removeLast()
+        for (next in exits(curr.first, curr.second)) {
+            val (x, y) = next
+            if (x < 0 || y < 0 || y >= table.size || x >= table[y].size) continue
+            // il vicino deve poter uscire verso questa cella
+            if (next in visited || !exits(x, y).contains(curr)) continue
+            visited.add(next)
+            toVisit.add(next)
+        }
+    }
+    return visited.size == table.sumOf { row -> row.count { it != '#' } }
 }
 
 fun recursiveFix(
@@ -214,7 +271,16 @@ fun recursiveFix(
 
             table[y][x] = character
 
-            val result = recursiveFix(
+            // Rilancia la fase 1: se porta a una contraddizione il ramo muore subito
+            val changed = mutableListOf<Pair<Int, Int>>()
+            val result = propagate(
+                table,
+                changed,
+                isLeftConnectable,
+                isRightConnectable,
+                isUpConnectable,
+                isDownConnectable
+            ) && allConnected(table) && recursiveFix(
                 table,
                 next,
                 curr,
@@ -225,6 +291,8 @@ fun recursiveFix(
                 isDownConnectable
             )
             if(result) return true
+            // Annulla la scelta e tutto quello che la propagazione ha riempito
+            changed.forEach { (cx, cy) -> table[cy][cx] = '.' }
             table[y][x] = '.'
 
         }
