@@ -17,30 +17,34 @@ fun main() {
     println(passwordStart)
     println(passwordLenght)
 
-
-    var realSeed = seed
-
-    var windowSize = 1
-
-    while (realSeed.length < passwordStart + passwordLenght) {
-        val string = realSeed.subSequence(windowSize - 1, windowSize - 1 + windowSize).reversed()
-        realSeed += string
-        windowSize++
+    println("PART 1")
+    for (i in 0..<passwordLenght) {
+        val char = simplify((passwordStart + i).toLong(), seed)
+        print(char)
     }
-    println(realSeed.subSequence(passwordStart - 1, passwordStart - 1 + passwordLenght))
+
+    println()
+
     //PART2
-    var realPasswordStart = 100000000000000L+passwordStart
-    val a = minSteps(realPasswordStart)
-    for(i in 0 until passwordLenght){
-        println(recursiveSol(realSeed,realPasswordStart+i,a))
+    println("PART 2")
+    var realPasswordStart: Long = passwordStart + 100000000000000L
+    for (i in 0..<passwordLenght) {
+        val char = simplify(realPasswordStart + i, seed)
+        print(char)
     }
 
 
 }
-fun minSteps(k: Long): Long =
-    ((sqrt(8.0 * k + 1) - 1) / 2).toLong() + 1
 
-fun recursiveSol(seed:String,pos:Long,windowSize:Long):Char{
+fun simplify(k: Long, seed: String): Char {
+    val windowSize = ((sqrt(8.0 * (k - seed.length - 1) + 1) - 1) / 2).toLong() + 1
 
-    return 's'
+    var offset = k - seed.length - (windowSize * (windowSize - 1) / 2) - 1
+
+    val new_pos = 2L * windowSize - 2 - offset
+
+    if (new_pos < seed.length.toLong())
+        return seed[new_pos.toInt()]
+    else
+        return simplify(new_pos + 1, seed)
 }
