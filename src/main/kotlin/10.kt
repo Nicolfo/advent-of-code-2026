@@ -47,7 +47,7 @@ fun main() {
 
         //get minimum robot to shelter distance without duplicate
         // per ogni robot
-        v.add(recursiveBestShelter(dis,0, mutableSetOf(),0L))
+        v.add(recursiveBestShelter(dis, 0, mutableSetOf(), 0L))
 
 
     }
@@ -75,17 +75,24 @@ fun main() {
 
 }
 
-fun recursiveBestShelter(dis:List<Map<Pair<Int, Int>, Int>>,pos:Int,visitedShelter:MutableSet<Pair<Int, Int>>, currentDistance:Long,bestDistance:Long=-1L):Long{
+fun recursiveBestShelter(
+    dis: List<Map<Pair<Int, Int>, Int>>,
+    pos: Int,
+    visitedShelter: MutableSet<Pair<Int, Int>>,
+    currentDistance: Long,
+    bestDistance: Long = -1L
+): Long {
 
-    var bestDistance:Long = bestDistance
+    var bestDistance: Long = bestDistance
 
-    if(visitedShelter.size==dis.size)
+    if (visitedShelter.size == dis.size)
         return currentDistance
 
-    for((key, value1) in dis[pos].filter { !visitedShelter.contains(it.key) }){
+    for ((key, value1) in dis[pos].filter { !visitedShelter.contains(it.key) }) {
         visitedShelter.add(key)
-        val currentRecursion = recursiveBestShelter(dis,pos+1,visitedShelter,currentDistance + value1,bestDistance)
-        if(currentRecursion<bestDistance || bestDistance==-1L)
+        val currentRecursion =
+            recursiveBestShelter(dis, pos + 1, visitedShelter, currentDistance + value1, bestDistance)
+        if (currentRecursion < bestDistance || bestDistance == -1L)
             bestDistance = currentRecursion
         visitedShelter.remove(key)
     }
@@ -102,12 +109,11 @@ fun exploreGraph(
     bestDistance: Int = -1
 ): Optional<Int> {
     val visitedNodes = visitedNodes ?: mutableSetOf()
-    if(bestDistance!=-1 && visitedNodes.size>bestDistance)
+    if (bestDistance != -1 && visitedNodes.size > bestDistance)
         return Optional.empty()
 
-    if(currentPosition==shelter)
+    if (currentPosition == shelter)
         return Optional.of(visitedNodes.size)
-
 
 
     val positionDirections = mutableListOf(Pair(0, 1), Pair(0, -1), Pair(1, 0), Pair(-1, 0)).filter {
@@ -118,23 +124,23 @@ fun exploreGraph(
         }
     }
 
-    if(positionDirections.isEmpty()){
+    if (positionDirections.isEmpty()) {
         return Optional.empty()
     }
     var minimumDistance = bestDistance
-    for (position in positionDirections){
+    for (position in positionDirections) {
         val newPosition = Pair(currentPosition.first + position.first, currentPosition.second + position.second)
 
-        if(!visitedNodes.contains(newPosition)){
+        if (!visitedNodes.contains(newPosition)) {
             visitedNodes.add(newPosition)
-            val distance = exploreGraph(maze, newPosition, shelter, visitedNodes,bestDistance)
-            if(distance.isPresent && (minimumDistance==-1 || minimumDistance>distance.get())){
+            val distance = exploreGraph(maze, newPosition, shelter, visitedNodes, bestDistance)
+            if (distance.isPresent && (minimumDistance == -1 || minimumDistance > distance.get())) {
                 minimumDistance = distance.get()
             }
             visitedNodes.remove(newPosition)
         }
     }
-    if(minimumDistance==-1)
+    if (minimumDistance == -1)
         return Optional.empty<Int>()
 
     return Optional.of(minimumDistance)
@@ -147,8 +153,6 @@ fun exploreGraphPt2BFS(
 ): Optional<Long> {
 
     val visited = mutableSetOf<List<Pair<Int, Int>>>()
-    val queue = ArrayDeque<Pair<List<Pair<Int, Int>>, Long>>()
-
 
     val commands = listOf(
         Pair(0, 1),
@@ -157,12 +161,37 @@ fun exploreGraphPt2BFS(
         Pair(-1, 0)
     )
 
-    queue.addLast(currentPosition to 0L)
-    visited.add(currentPosition)
+    // distanza minima di ogni cella dallo shelter più vicino (BFS inverso, robot singolo)
+    val dist = mutableMapOf<Pair<Int, Int>, Long>()
+    val bfs = ArrayDeque(shelter)
+    shelter.forEach { dist[it] = 0L }
+    while (bfs.isNotEmpty()) {
+        val curr = bfs.removeFirst()
+        for ((dx, dy) in commands) {
+            val next = Pair(curr.first + dx, curr.second + dy)
+            if (maze[next.first][next.second] != '#' && next !in dist) {
+                dist[next] = dist[curr]!! + 1
+                bfs.addLast(next)
+            }
+        }
+    }
+    // h -> stima dei passi mancanti: distanza dallo shelter più vicino del robot più lontano (non sovrastima mai)
+    val h = { ps: List<Pair<Int, Int>> ->
+        ps.maxOf {
+            dist[it] ?: 0L
+        }
+    }
+    // coda con posizioni correnti dei robot e numero di step, ordinata per step fatti + step mancanti stimati
+    val queue = PriorityQueue<Pair<List<Pair<Int, Int>>, Long>>(compareBy { it.second + h(it.first) })
+
+    queue.add(currentPosition to 0L)
 
     while (queue.isNotEmpty()) {
 
-        val (positions, distance) = queue.removeFirst()
+        val (positions, distance) = queue.poll()
+
+        if (!visited.add(positions))
+            continue
 
         if (shelter.containsAll(positions))
             return Optional.of(distance)
@@ -172,7 +201,7 @@ fun exploreGraphPt2BFS(
             val newPosition = positions.map { (x, y) ->
 
                 if (maze[x + dx][y + dy] != '#')
-                    Pair(x +dx, y + dy)
+                    Pair(x + dx, y + dy)
                 else
                     Pair(x, y)
             }
@@ -180,84 +209,11 @@ fun exploreGraphPt2BFS(
             if (newPosition.distinct().size < newPosition.size)
                 continue
 
-            if (visited.add(newPosition)) {
-                queue.addLast(newPosition to (distance + 1))
+            if (newPosition !in visited) {
+                queue.add(newPosition to (distance + 1))
             }
         }
     }
 
     return Optional.empty()
 }
-
-
-fun exploreGraphPt2(
-    maze: ArrayList<ArrayList<Char>>,
-    currentPosition: List<Pair<Int, Int>>,
-    shelter: List<Pair<Int, Int>>,
-    visitedPositions: MutableSet<List<Pair<Int, Int>>>?,
-    bestDistance: Long = -1L
-): Optional<Long> {
-
-    val visitedPositions = visitedPositions ?: mutableSetOf()
-
-    if (visitedPositions.isEmpty())
-        visitedPositions.add(currentPosition)
-
-    val currentDistance = visitedPositions.size.toLong() - 1L
-
-    if (bestDistance != -1L && currentDistance > bestDistance)
-        return Optional.empty()
-
-    if (shelter.containsAll(currentPosition))
-        return Optional.of(currentDistance)
-
-    val commands = mutableListOf(
-        Pair(0, 1), Pair(0, -1),
-        Pair(1, 0), Pair(-1, 0)
-    )
-
-    var minimumDistance = -1L
-
-    for (command in commands) {
-        val newPosition = currentPosition.map { (x, y) ->
-
-            if (maze[x + command.first][y + command.second] != '#')
-                Pair(x + command.first, y + command.second)
-            else
-                Pair(x, y)
-        }
-
-        if (newPosition.distinct().size < newPosition.size)
-            continue
-
-        if (!visitedPositions.contains(newPosition)) {
-            visitedPositions.add(newPosition)
-
-            val distance = exploreGraphPt2(
-                maze,
-                newPosition,
-                shelter,
-                visitedPositions,
-                if (minimumDistance == -1L)
-                    bestDistance
-                else
-                    minimumDistance
-            )
-
-            visitedPositions.remove(newPosition)
-
-            if (distance.isPresent &&
-                (minimumDistance == -1L || minimumDistance > distance.get())
-            ) {
-                minimumDistance = distance.get()
-            }
-        }
-    }
-
-    if (minimumDistance == -1L)
-        return Optional.empty()
-
-    return Optional.of(minimumDistance)
-}
-
-
